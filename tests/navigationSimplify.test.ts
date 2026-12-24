@@ -35,12 +35,12 @@ afterEach(() => {
 });
 
 describe('V1.7 优化一：首页快捷入口简化', () => {
-  it('快捷入口只保留：记录新句子 / 开始训练 / 豆包陪练 / 我的表达专题', () => {
+  it('快捷入口只保留：记录新句子 / 开始学习 / 豆包陪练 / 我的表达专题', () => {
     const p = homeQuickPanel();
     expect(p).toContain('to="/library"');
     expect(p).toContain('记录新句子');
-    expect(p).toContain('to="/training"');
-    expect(p).toContain('开始训练');
+    expect(p).toContain('to="/learn"');
+    expect(p).toContain('开始学习');
     expect(p).toContain('to="/doubao"');
     expect(p).toContain('豆包陪练');
     expect(p).toContain('to="/topics"');

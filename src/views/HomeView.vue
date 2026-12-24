@@ -49,7 +49,7 @@ const pct = computed(() =>
     <div class="panel quick">
       <h2>快捷入口</h2>
       <router-link to="/library" class="btn primary block">📚 记录新句子</router-link>
-      <router-link to="/training" class="btn block">🎧 开始训练</router-link>
+      <router-link to="/learn" class="btn block">📖 开始学习</router-link>
       <router-link to="/doubao" class="btn block">🤖 豆包陪练</router-link>
       <router-link to="/topics" class="btn block">🗂 我的表达专题</router-link>
     </div>

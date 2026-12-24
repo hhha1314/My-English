@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { useSentences } from '@/store/useSentences';
 import { loadTopics } from '@/topic';
 import {
@@ -19,7 +20,21 @@ type Dim = 'scene' | 'category' | 'topic' | 'relation' | 'sceneLink' | 'dialog' 
 
 const store = useSentences();
 
-const dim = ref<Dim>('scene');
+const route = useRoute();
+/** 支持 ?dim=relation 等直接打开对应维度（学习中心「相似 / 同义表达」入口使用）。 */
+const DIM_QUERY: Record<string, Dim> = {
+  scene: 'scene',
+  category: 'category',
+  topic: 'topic',
+  relation: 'relation',
+  similar: 'relation',
+  synonym: 'relation',
+  sceneLink: 'sceneLink',
+  dialog: 'dialog',
+  keyword: 'keyword',
+};
+const queryDim = typeof route.query.dim === 'string' ? DIM_QUERY[route.query.dim] : undefined;
+const dim = ref<Dim>(queryDim ?? 'scene');
 const keyword = ref('');
 const collapsed = ref<Record<string, boolean>>({});
 const detailId = ref<number | null>(null);

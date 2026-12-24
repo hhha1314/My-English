@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router';
 import HomeView from '@/views/HomeView.vue';
 import LibraryView from '@/views/LibraryView.vue';
 import TrainingView from '@/views/TrainingView.vue';
+import LearningView from '@/views/LearningView.vue';
 import ReviewView from '@/views/ReviewView.vue';
 import ProfileView from '@/views/ProfileView.vue';
 import FavoritesView from '@/views/FavoritesView.vue';
@@ -20,6 +21,7 @@ export const router = createRouter({
     { path: '/', name: 'home', component: HomeView },
     { path: '/library', name: 'library', component: LibraryView },
     { path: '/training', name: 'training', component: TrainingView },
+    { path: '/learn', name: 'learn', component: LearningView },
     { path: '/review', name: 'review', component: ReviewView },
     { path: '/favorites', name: 'favorites', component: FavoritesView },
     { path: '/scenes', name: 'scenes', component: ScenesView },
