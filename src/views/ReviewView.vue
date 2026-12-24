@@ -59,6 +59,16 @@ const queue = ref<Sentence[]>([]);
 const idx = ref(0);
 const revealed = ref(false);
 const done = ref(false);
+const toast = ref('');
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+function showToast(msg: string): void {
+  toast.value = msg;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.value = '';
+  }, 2200);
+}
 
 const current = computed<Sentence | null>(() => queue.value[idx.value] ?? null);
 const progress = computed(() =>
@@ -172,9 +182,9 @@ async function completeTraining() {
   try {
     await trainings.completeTraining(trainingId.value, count);
     trainingId.value = null;
-    window.alert(`已完成本次训练，共练习 ${count} 句`);
+    showToast(`已完成本次训练，共练习 ${count} 句`);
   } catch (e) {
-    window.alert('完成训练失败：' + (e instanceof Error ? e.message : String(e)));
+    showToast('完成训练失败：' + (e instanceof Error ? e.message : String(e)));
   }
 }
 
@@ -487,5 +497,7 @@ async function grade(g: ReviewGrade) {
         <button v-if="trainingId != null" class="btn primary block" @click="completeTraining">✅ 完成本次训练</button>
       </div>
     </template>
+
+    <div v-if="toast" class="toast">{{ toast }}</div>
   </section>
 </template>

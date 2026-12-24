@@ -50,6 +50,16 @@ const pendingSession = ref<ExpressionSession | null>(null);
 const sessionStartedAt = ref(Date.now());
 const history = ref<ExpressionHistoryEntry[]>(loadExpressionHistory());
 const notice = ref('');
+const toast = ref('');
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+function showToast(msg: string): void {
+  toast.value = msg;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.value = '';
+  }, 2200);
+}
 
 // 恢复 / 重置会话时抑制“筛选变化自动重建队列”，避免覆盖恢复的队列与位置
 let suppressRebuild = true;
@@ -217,20 +227,30 @@ function prev(): void {
 
 /** 完成本次训练：写入历史、清除未完成会话；不把中途退出算作完成。 */
 function completeTraining(): void {
-  if (queue.value.length === 0) return;
-  appendExpressionHistory({
-    mode: mode.value,
-    startedAt: sessionStartedAt.value,
-    endedAt: Date.now(),
-    sentenceCount: queue.value.length,
-    queueIds: queue.value
-      .map((s) => s.id)
-      .filter((id): id is number => typeof id === 'number' && Number.isInteger(id) && id > 0),
-  });
-  history.value = loadExpressionHistory();
-  clearExpressionSession();
-  sessionStartedAt.value = Date.now();
-  notice.value = `已完成本次训练（${queue.value.length} 句）`;
+  if (queue.value.length === 0) {
+    notice.value = '当前没有可完成的训练，请调整筛选条件。';
+    showToast(notice.value);
+    return;
+  }
+  try {
+    appendExpressionHistory({
+      mode: mode.value,
+      startedAt: sessionStartedAt.value,
+      endedAt: Date.now(),
+      sentenceCount: queue.value.length,
+      queueIds: queue.value
+        .map((s) => s.id)
+        .filter((id): id is number => typeof id === 'number' && Number.isInteger(id) && id > 0),
+    });
+    history.value = loadExpressionHistory();
+    clearExpressionSession();
+    sessionStartedAt.value = Date.now();
+    notice.value = `已完成本次训练（${queue.value.length} 句）`;
+    showToast(notice.value);
+  } catch (e) {
+    notice.value = '完成训练失败：' + (e instanceof Error ? e.message : String(e));
+    showToast(notice.value);
+  }
 }
 
 async function toggleFav(): Promise<void> {
@@ -470,5 +490,7 @@ function leaveCleanup(): void {
         <button v-if="(h.queueIds?.length ?? 0) > 0" class="btn small" @click="repractice(h)">再练一次</button>
       </div>
     </div>
+
+    <div v-if="toast" class="toast">{{ toast }}</div>
   </section>
 </template>
