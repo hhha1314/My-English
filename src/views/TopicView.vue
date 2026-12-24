@@ -22,6 +22,8 @@ const newName = ref('');
 const editingId = ref<number | null>(null);
 const editName = ref('');
 const msg = ref('');
+/** 页面内二次确认：先点「删除」变成「确认删除」，再点一次才真正删除（不依赖浏览器原生 confirm）。 */
+const deletingId = ref<number | null>(null);
 
 // 专题详情
 const qTopic = typeof route.query.topic === 'string' ? Number(route.query.topic) : NaN;
@@ -85,6 +87,7 @@ function onCreate(): void {
 }
 
 function startRename(t: Topic): void {
+  deletingId.value = null;
   editingId.value = t.id;
   editName.value = t.name;
 }
@@ -112,14 +115,20 @@ function saveRename(): void {
 }
 
 function onDelete(t: Topic): void {
-  if (!window.confirm(`删除专题「${t.name}」？句库句子不会被删除。`)) return;
+  if (deletingId.value !== t.id) {
+    deletingId.value = t.id;
+    showMsg(`再点一次「确认删除」删除专题「${t.name}」（句库句子不会被删除）`);
+    return;
+  }
   deleteTopic(t.id);
+  deletingId.value = null;
   reload();
   showMsg('已删除专题');
 }
 
 // ---- 专题详情操作 ----
 function openTopic(t: Topic): void {
+  deletingId.value = null;
   selectedId.value = t.id;
   showAdd.value = false;
   searchAdd.value = '';
@@ -127,6 +136,7 @@ function openTopic(t: Topic): void {
 }
 
 function openTopicAdd(t: Topic): void {
+  deletingId.value = null;
   selectedId.value = t.id;
   showAdd.value = true;
   searchAdd.value = '';
@@ -216,7 +226,9 @@ function removeFromTopic(sentenceId: number): void {
                 <button class="btn small primary" @click="openTopicAdd(t)">添加句子</button>
                 <router-link :to="`/topic-review?topic=${t.id}`" class="btn small">复习</router-link>
                 <button class="btn small" @click="startRename(t)">重命名</button>
-                <button class="btn small danger" @click="onDelete(t)">删除</button>
+                <button class="btn small danger" @click="onDelete(t)">
+                  {{ deletingId === t.id ? '确认删除' : '删除' }}
+                </button>
               </span>
             </template>
           </div>
