@@ -48,16 +48,10 @@ const pct = computed(() =>
 
     <div class="panel quick">
       <h2>快捷入口</h2>
-      <router-link to="/training" class="btn primary block">🎧 开始口语训练</router-link>
+      <router-link to="/library" class="btn primary block">📚 记录新句子</router-link>
+      <router-link to="/training" class="btn block">🎧 开始训练</router-link>
       <router-link to="/doubao" class="btn block">🤖 豆包陪练</router-link>
-      <router-link to="/expression" class="btn block">🗣 听说表达训练</router-link>
-      <router-link to="/topics" class="btn block">🗂 表达专题</router-link>
-      <router-link to="/expressions" class="btn block">🗂 常用表达</router-link>
-      <router-link to="/library" class="btn block">📚 记录新句子</router-link>
-      <router-link to="/favorites" class="btn block">⭐ 收藏句子</router-link>
-      <router-link to="/scenes" class="btn block">📍 使用场景</router-link>
-      <router-link to="/songs" class="btn block">🎵 音乐</router-link>
-      <router-link to="/review" class="btn block">🔁 进入复习</router-link>
+      <router-link to="/topics" class="btn block">🗂 我的表达专题</router-link>
     </div>
   </section>
 </template>

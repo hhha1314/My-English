@@ -10,7 +10,7 @@ import { countByMastery, filterByMastery, filterUnsetMastery, masteryLabel } fro
 import { filterByTopic, loadTopics } from '@/topic';
 import { copyText } from '@/clipboard';
 import SentenceDetail from '@/components/SentenceDetail.vue';
-import type { MasteryLevel, NewSentenceInput, Sentence } from '@/types';
+import type { LinkType, MasteryLevel, NewSentenceInput, Sentence } from '@/types';
 
 const store = useSentences();
 
@@ -20,6 +20,8 @@ const activeScene = ref('');
 const activeSongId = ref<number | null>(null);
 const activeMastery = ref<'' | 'unset' | MasteryLevel>('');
 const activeTopicId = ref<number | null>(null);
+const activeFavoriteOnly = ref(false);
+const activeLinkType = ref<'' | LinkType>('');
 const editing = ref(false);
 const editingId = ref<number | null>(null);
 const editorEl = ref<HTMLElement | null>(null);
@@ -58,6 +60,11 @@ const filtered = computed(() => {
     const topic = topics.value.find((t) => t.id === activeTopicId.value) ?? null;
     list = filterByTopic(list, topic);
   }
+  if (activeFavoriteOnly.value) list = list.filter((s) => s.favorite === true);
+  if (activeLinkType.value) {
+    const lt = activeLinkType.value;
+    list = list.filter((s) => (s.links ?? []).some((l) => l.type === lt && byId.value.has(l.targetId)));
+  }
   const kw = q.value.trim();
   if (kw) list = list.filter((s) => sentenceMatchesKeyword(s, kw, byId.value));
   return list;
@@ -69,6 +76,31 @@ const usedSceneList = computed(() =>
 
 const musicSongs = computed(() => distinctSourceSongs(store.sentences));
 const masteryStats = computed(() => countByMastery(store.sentences));
+
+/** 句库内「关联」筛选（整合原常用表达的关联检索能力，纯读取 links）。 */
+const LINK_FILTERS: { type: LinkType; label: string; icon: string }[] = [
+  { type: 'expression', label: '同类表达', icon: '🔁' },
+  { type: 'similar', label: '相似表达', icon: '≈' },
+  { type: 'synonym', label: '同义表达', icon: '≡' },
+  { type: 'scene', label: '场景关联', icon: '🔗' },
+  { type: 'dialog', label: '对话上下文', icon: '💬' },
+];
+
+const favoriteCount = computed(() => store.sentences.filter((s) => s.favorite === true).length);
+
+const linkTypeCounts = computed<Record<LinkType, number>>(() => {
+  const counts: Record<LinkType, number> = { scene: 0, dialog: 0, expression: 0, similar: 0, synonym: 0 };
+  for (const s of store.sentences) {
+    const seen = new Set<LinkType>();
+    for (const l of s.links ?? []) {
+      if (byId.value.has(l.targetId)) seen.add(l.type);
+    }
+    for (const t of seen) counts[t] += 1;
+  }
+  return counts;
+});
+
+const totalLinkCount = computed(() => Object.values(linkTypeCounts.value).reduce((a, b) => a + b, 0));
 
 function masteryStyle(m: MasteryLevel): string {
   if (m === 'unfamiliar') return 'background:#fee2e2;color:#b91c1c';
@@ -249,6 +281,23 @@ async function copyEn(s: Sentence) {
 
     <div class="toolbar">
       <input v-model="q" class="input" type="search" placeholder="搜索英文 / 中文 / 分类 / 场景 / 关联" />
+      <div class="chips">
+        <button class="chip" :class="{ active: activeFavoriteOnly }" @click="activeFavoriteOnly = !activeFavoriteOnly">
+          ⭐ 只看收藏 {{ favoriteCount }}
+        </button>
+      </div>
+      <div v-if="totalLinkCount > 0" class="chips">
+        <button class="chip" :class="{ active: activeLinkType === '' }" @click="activeLinkType = ''">全部关联</button>
+        <button
+          v-for="lt in LINK_FILTERS"
+          :key="lt.type"
+          class="chip"
+          :class="{ active: activeLinkType === lt.type }"
+          @click="activeLinkType = lt.type"
+        >
+          {{ lt.icon }} {{ lt.label }} {{ linkTypeCounts[lt.type] }}
+        </button>
+      </div>
       <div class="chips">
         <button class="chip" :class="{ active: activeCategory === '' }" @click="activeCategory = ''">全部</button>
         <button
@@ -432,7 +481,9 @@ async function copyEn(s: Sentence) {
       </div>
     </div>
 
-    <div v-if="filtered.length === 0" class="empty">还没有句子，点「新增句子」开始记录吧。</div>
+    <div v-if="filtered.length === 0" class="empty">
+      {{ store.totalCount === 0 ? '还没有句子，点「新增句子」开始记录吧。' : '没有符合条件的句子，请调整搜索或筛选条件。' }}
+    </div>
 
     <div
       v-for="s in filtered"
