@@ -155,3 +155,28 @@ describe('V1.7 优化三：第二阶段多句关联能力保留', () => {
     expect(read('../src/components/SentenceDetail.vue')).toContain('store.addLinks(');
   });
 });
+
+describe('V1.7 优化三：自由练习页（/training）布局顺序', () => {
+  const training = read('../src/views/TrainingView.vue');
+
+  it('盲听（听说表达训练）排第一，口语训练（听力 / 阅读 / 跟读）排在最后', () => {
+    const h1 = training.indexOf('<h1>');
+    const exp = training.indexOf('to="/expression"');
+    const oral = training.indexOf('口语训练');
+    expect(h1).toBeGreaterThan(-1);
+    expect(exp).toBeGreaterThan(-1);
+    expect(oral).toBeGreaterThan(-1);
+    expect(h1).toBeLessThan(exp); // 标题后第一个入口是听说表达训练
+    expect(exp).toBeLessThan(oral); // 口语训练整块在其后
+    // 听力 / 阅读 / 跟读 三个模式仍在口语训练块内
+    const oralBlock = training.slice(oral);
+    expect(oralBlock).toContain('听力');
+    expect(oralBlock).toContain('阅读');
+    expect(oralBlock).toContain('跟读');
+  });
+
+  it('页面不再有豆包陪练入口（已收进学习中心）', () => {
+    expect(training).not.toContain('/doubao');
+    expect(training).not.toContain('豆包');
+  });
+});
