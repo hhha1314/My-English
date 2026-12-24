@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>MyEnglish · 英语语音识别测试</title>
+<style>
+  :root {
+    --bg: #f6f8fb; --card: #fff; --text: #0f172a; --muted: #64748b;
+    --primary: #2563eb; --danger: #dc2626; --ok: #16a34a; --warn: #d97706; --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5; -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 20px 16px calc(env(safe-area-inset-bottom, 0px) + 24px); }
+  h1 { font-size: 22px; margin: 4px 0 2px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+  .banner { padding: 12px 14px; border-radius: 12px; font-size: 14px; margin-bottom: 12px; }
+  .banner.ok { background: #dcfce7; color: #166534; }
+  .banner.warn { background: #fef3c7; color: #92400e; }
+  .banner.error { background: #fee2e2; color: #b91c1c; }
+
+  .diag { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 4px 14px; margin-bottom: 14px; font-size: 13px; }
+  .diag h3 { font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  .diag-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+  .diag-row:last-child { border-bottom: none; }
+  .diag-row span { color: var(--muted); }
+  .diag-row b { font-weight: 600; }
+  .diag-row b.ok { color: var(--ok); }
+  .diag-row b.bad { color: var(--danger); }
+
+  .status { font-size: 15px; font-weight: 600; padding: 10px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); margin-bottom: 14px; }
+  .status.recording { color: var(--primary); border-color: #bfdbfe; background: #eff6ff; }
+  .status.ok { color: var(--ok); border-color: #bbf7d0; background: #f0fdf4; }
+  .status.error { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+
+  .btn-row { display: flex; gap: 12px; margin-bottom: 10px; }
+  .btn {
+    flex: 1; padding: 16px 12px; border-radius: 14px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-size: 17px; font-weight: 600; cursor: pointer;
+  }
+  .btn:active { opacity: 0.8; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn.small { flex: 0 0 auto; padding: 10px 16px; font-size: 14px; }
+
+  h2 { font-size: 15px; margin: 16px 0 8px; color: var(--muted); }
+  .result { min-height: 44px; padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); font-size: 18px; white-space: pre-wrap; word-break: break-word; }
+  .result.final { color: var(--text); }
+  .result.interim { color: var(--muted); font-style: italic; }
+
+  .error { color: var(--danger); font-size: 14px; margin-top: 12px; min-height: 20px; white-space: pre-wrap; }
+
+  .raw, .log {
+    min-height: 40px; max-height: 260px; overflow-y: auto;
+    padding: 12px 14px; border-radius: 12px; background: #0f172a; color: #e2e8f0;
+    font-family: ui-monospace, "SF Mono", Consolas, "Courier New", monospace; font-size: 12.5px; white-space: pre-wrap; word-break: break-all;
+  }
+  .raw { color: #fca5a5; }
+  .log { color: #cbd5e1; }
+
+  .tip { color: var(--muted); font-size: 12px; margin-top: 18px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>英语语音识别测试</h1>
+    <p class="sub">浏览器原生 SpeechRecognition（免费，无第三方）</p>
+
+    <div id="support" class="banner">检测中…</div>
+
+    <div class="diag">
+      <h3>环境诊断</h3>
+      <div class="diag-row"><span>安全上下文 isSecureContext</span><b id="d-secure">-</b></div>
+      <div class="diag-row"><span>当前协议</span><b id="d-protocol">-</b></div>
+      <div class="diag-row"><span>SpeechRecognition</span><b id="d-sr">-</b></div>
+      <div class="diag-row"><span>navigator.mediaDevices</span><b id="d-md">-</b></div>
+      <div class="diag-row"><span>getUserMedia</span><b id="d-gum">-</b></div>
+    </div>
+
+    <div id="status" class="status">状态：未开始</div>
+
+    <div class="btn-row">
+      <button id="start" class="btn primary" disabled>🎤 开始识别</button>
+      <button id="stop" class="btn danger" disabled>⏹ 停止</button>
+    </div>
+    <div class="btn-row"><button id="clear" class="btn small">清空结果与日志</button></div>
+
+    <div id="error" class="error"></div>
+
+    <h2>识别结果（最终）</h2>
+    <div id="final" class="result final"></div>
+    <h2>临时结果</h2>
+    <div id="interim" class="result interim"></div>
+
+    <h2>原始错误详情</h2>
+    <pre id="error-raw" class="raw">（暂无错误）</pre>
+
+    <h2>事件日志</h2>
+    <pre id="event-log" class="log">（暂无事件）</pre>
+
+    <p class="tip">
+      说明：浏览器原生语音识别依赖 Google 在线服务，且要求 HTTPS 或 localhost 安全上下文；
+      局域网 HTTP 下会被禁止（not-allowed，非权限问题）；国内网络可能无法访问 Google（network）。
+    </p>
+  </div>
+
+<script>
+(function () {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var secure = !!window.isSecureContext;
+
+  var supportEl = document.getElementById('support');
+  var statusEl = document.getElementById('status');
+  var startBtn = document.getElementById('start');
+  var stopBtn = document.getElementById('stop');
+  var clearBtn = document.getElementById('clear');
+  var finalEl = document.getElementById('final');
+  var interimEl = document.getElementById('interim');
+  var errorEl = document.getElementById('error');
+  var errorRawEl = document.getElementById('error-raw');
+  var eventLogEl = document.getElementById('event-log');
+
+  var recognition = null;
+  var errored = false;
+  var userStopped = false;
+
+  function now() {
+    var d = new Date();
+    function p(n) { return String(n).padStart(2, '0'); }
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+  }
+
+  function addEvent(name, detail) {
+    var line = '[' + now() + '] ' + name + (detail ? ' — ' + detail : '');
+    if (eventLogEl.textContent === '（暂无事件）') eventLogEl.textContent = '';
+    eventLogEl.textContent += (eventLogEl.textContent ? '\n' : '') + line;
+    eventLogEl.scrollTop = eventLogEl.scrollHeight;
+  }
+
+  function setStatus(text, kind) {
+    statusEl.textContent = '状态：' + text;
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  function setError(msg) { errorEl.textContent = msg || ''; }
+  function setRunning(running) {
+    startBtn.disabled = running || !SR;
+    stopBtn.disabled = !running;
+  }
+  function release() {
+    if (recognition) {
+      recognition.onstart = recognition.onaudiostart = recognition.onspeechstart = null;
+      recognition.onspeechend = recognition.onaudioend = null;
+      recognition.onresult = recognition.onerror = recognition.onend = null;
+      try { recognition.abort(); } catch (e) {}
+      recognition = null;
+    }
+  }
+
+  function fillDiag() {
+    var set = function (id, text, cls) {
+      var el = document.getElementById(id);
+      el.textContent = text;
+      el.className = cls || '';
+    };
+    set('d-protocol', location.protocol);
+    set('d-secure', secure ? '✅ true' : '❌ false', secure ? 'ok' : 'bad');
+    set('d-sr', SR ? '✅ 存在' : '❌ 不存在', SR ? 'ok' : 'bad');
+    set('d-md', navigator.mediaDevices ? '✅ 存在' : '❌ 不存在', navigator.mediaDevices ? 'ok' : 'bad');
+    set('d-gum', (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? '✅ 可用' : '❌ 不可用',
+      (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? 'ok' : 'bad');
+  }
+  fillDiag();
+
+  function showRawError(event) {
+    var lang = recognition ? recognition.lang : '未知';
+    errorRawEl.textContent = [
+      '错误代码 event.error = ' + (event.error || '(空)'),
+      '错误消息 event.message = ' + (event.message || '(无)'),
+      '发生时间 = ' + now(),
+      '识别语言 = ' + lang
+    ].join('\n');
+  }
+
+  function friendlyError(code) {
+    switch (code) {
+      case 'not-allowed':
+        return secure
+          ? '麦克风权限被拒绝：请在浏览器设置中允许麦克风。'
+          : '识别被禁止：非 HTTPS 安全上下文（局域网 HTTP），浏览器禁止语音识别（非权限问题）。请用 localhost 或 HTTPS。';
+      case 'audio-capture':
+        return '未找到可用的麦克风设备。';
+      case 'network':
+        return '网络错误：原生语音识别依赖 Google 在线服务，当前网络无法访问（国内常见）。';
+      case 'no-speech':
+        return '未检测到语音，请靠近麦克风并清楚地说英语。';
+      case 'service-not-allowed':
+        return '语音识别服务被拒绝（可能因非 HTTPS 或浏览器禁用该服务）。';
+      case 'aborted':
+        return '识别已停止。';
+      case 'language-not-supported':
+        return '当前浏览器不支持语言 en-US。';
+      default:
+        return '识别失败：' + code;
+    }
+  }
+
+  if (!SR) {
+    supportEl.textContent = '❌ 当前浏览器不存在 SpeechRecognition（不支持该 API）。';
+    supportEl.className = 'banner error';
+    startBtn.disabled = true;
+    stopBtn.disabled = true;
+    setStatus('不支持', 'error');
+    return;
+  }
+
+  if (!secure) {
+    supportEl.textContent = '⚠️ 浏览器支持 SpeechRecognition，但当前「' + location.protocol + '」非安全上下文，识别会被浏览器禁止。请改用 localhost 或 HTTPS。';
+    supportEl.className = 'banner warn';
+  } else {
+    supportEl.textContent = '✅ 支持原生语音识别，且处于安全上下文。';
+    supportEl.className = 'banner ok';
+  }
+  setStatus('未开始');
+  startBtn.disabled = false;
+
+  startBtn.addEventListener('click', function () {
+    release();
+    setError('');
+    errored = false;
+    userStopped = false;
+    interimEl.textContent = '';
+    addEvent('=== 新会话开始 ===');
+
+    recognition = new SR();
+    recognition.lang = 'en-US';
+    recognition.continuous = false;
+    recognition.interimResults = true;
+
+    recognition.onstart = function () { addEvent('onstart'); setRunning(true); setStatus('正在识别', 'recording'); };
+    recognition.onaudiostart = function () { addEvent('onaudiostart'); };
+    recognition.onspeechstart = function () { addEvent('onspeechstart'); };
+    recognition.onspeechend = function () { addEvent('onspeechend'); };
+    recognition.onaudioend = function () { addEvent('onaudioend'); };
+    recognition.onresult = function (event) {
+      var interim = '';
+      for (var i = event.resultIndex; i < event.results.length; i++) {
+        var res = event.results[i];
+        var t = res[0].transcript;
+        if (res.isFinal) {
+          finalEl.textContent += (finalEl.textContent ? ' ' : '') + t;
+        } else {
+          interim += t;
+        }
+      }
+      interimEl.textContent = interim;
+      addEvent('onresult', 'results=' + event.results.length + ' isFinal=' + (event.results[event.results.length - 1].isFinal));
+    };
+    recognition.onerror = function (event) {
+      errored = true;
+      addEvent('onerror', event.error || '(空)');
+      showRawError(event);
+      setError('❌ ' + friendlyError(event.error || 'unknown'));
+      setStatus('识别失败', 'error');
+    };
+    recognition.onend = function () {
+      addEvent('onend');
+      // 只有既无错误、又非用户主动停止，才判定为“识别完成”
+      if (!errored && !userStopped) setStatus('识别完成', 'ok');
+      else if (userStopped) setStatus('已停止', '');
+      // 不在这里清空错误（保留最近一次错误详情）
+      setRunning(false);
+      recognition = null;
+    };
+
+    try {
+      recognition.start();
+      addEvent('recognition.start() 已调用');
+    } catch (e) {
+      addEvent('recognition.start() 抛异常', e.message);
+      showRawError({ error: '(start异常)', message: e.message });
+      setError('❌ 启动失败：' + e.message);
+      setStatus('识别失败', 'error');
+      setRunning(false);
+    }
+  });
+
+  stopBtn.addEventListener('click', function () {
+    userStopped = true;
+    if (recognition) {
+      var r = recognition;
+      r.onstart = r.onaudiostart = r.onspeechstart = r.onspeechend = r.onaudioend = null;
+      r.onresult = r.onerror = r.onend = null;
+      try { r.stop(); } catch (e) {}
+    }
+    recognition = null;
+    addEvent('stop() 已调用（用户主动停止）');
+    setStatus('已停止', '');
+    setRunning(false);
+  });
+
+  clearBtn.addEventListener('click', function () {
+    finalEl.textContent = '';
+    interimEl.textContent = '';
+    setError('');
+    errorRawEl.textContent = '（暂无错误）';
+    eventLogEl.textContent = '（暂无事件）';
+  });
+})();
+</script>
+</body>
+</html>

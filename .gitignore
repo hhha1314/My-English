@@ -1,0 +1,16 @@
+node_modules
+dist
+.pnpm-store
+.vite
+*.local
+.DS_Store
+*.log
+
+# 本地备份与诊断产物（含历史快照，不上传）
+_backup_*/
+*_backup_*/
+
+# 环境变量与密钥（严禁上传）
+.env
+.env.*
+!.env.example
