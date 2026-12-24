@@ -51,11 +51,18 @@ describe('V1.7 优化三：底部导航整合为「学习」', () => {
 describe('V1.7 优化三：学习中心四个入口', () => {
   const learn = read('../src/views/LearningView.vue');
 
-  it('包含四个主要入口：定期复习 / 专项训练 / 自由练习 / 豆包陪练', () => {
-    expect(learn).toContain('1. 定期复习');
-    expect(learn).toContain('2. 专项训练');
-    expect(learn).toContain('3. 自由练习');
-    expect(learn).toContain('4. 豆包陪练');
+  it('四个主要入口按顺序：1 自由练习 / 2 豆包陪练 / 3 定期复习 / 4 专项训练', () => {
+    const i1 = learn.indexOf('1. 自由练习');
+    const i2 = learn.indexOf('2. 豆包陪练');
+    const i3 = learn.indexOf('3. 定期复习');
+    const i4 = learn.indexOf('4. 专项训练');
+    expect(i1).toBeGreaterThan(-1);
+    expect(i2).toBeGreaterThan(-1);
+    expect(i3).toBeGreaterThan(-1);
+    expect(i4).toBeGreaterThan(-1);
+    expect(i1).toBeLessThan(i2);
+    expect(i2).toBeLessThan(i3);
+    expect(i3).toBeLessThan(i4);
   });
 
   it('定期复习保留今日待复习与原有复习队列/操作（跳转 /review）', () => {
