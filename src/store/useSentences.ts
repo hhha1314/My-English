@@ -9,6 +9,7 @@ import {
   removeCustomCategory,
 } from '@/categories';
 import {
+  addLinkEntries,
   addLinkEntry,
   nextDialogOrder,
   removeLinkEntry,
@@ -278,6 +279,29 @@ export const useSentences = defineStore('sentences', () => {
     await load();
   }
 
+  /**
+   * 批量建立同一类型的关联（一个句子关联多句，可反复调用以持续添加）。
+   * 两端都写（双向）；已存在的（同 targetId + type）跳过。返回本次新增关联数。
+   */
+  async function addLinks(id: number, targetIds: number[], type: LinkType): Promise<number> {
+    const s = sentences.value.find((x) => x.id === id);
+    if (!s) return 0;
+    const valid = [...new Set(targetIds)].filter(
+      (tid) => tid !== id && sentences.value.some((x) => x.id === tid),
+    );
+    if (valid.length === 0) return 0;
+    const before = (s.links ?? []).length;
+    const nextSource = addLinkEntries(s.links, valid, type);
+    await db.sentences.update(id, { links: nextSource });
+    for (const tid of valid) {
+      const t = sentences.value.find((x) => x.id === tid);
+      if (!t) continue;
+      await db.sentences.update(tid, { links: addLinkEntries(t.links, [id], type) });
+    }
+    await load();
+    return Math.max(0, nextSource.length - before);
+  }
+
   async function removeLink(id: number, targetId: number, type: LinkType): Promise<void> {
     const s = sentences.value.find((x) => x.id === id);
     const t = sentences.value.find((x) => x.id === targetId);
@@ -354,6 +378,7 @@ export const useSentences = defineStore('sentences', () => {
     batchRemoveScenes,
     replaceAll,
     addLink,
+    addLinks,
     removeLink,
     reorderLink,
     addCategory,

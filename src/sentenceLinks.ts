@@ -10,6 +10,50 @@ export function addLinkEntry(links: SentenceLink[] | undefined, link: SentenceLi
   return [...base, link];
 }
 
+/**
+ * 批量追加同一类型的多条关联（多句）。
+ * 去重：同 targetId + type 已存在则跳过（不同类型可再对同一句建立关联）；dialog 的 order 自动递增。
+ * 返回新数组，不修改输入。
+ */
+export function addLinkEntries(
+  links: SentenceLink[] | undefined,
+  targetIds: number[],
+  type: LinkType,
+): SentenceLink[] {
+  const out = [...(links ?? [])];
+  const seen = new Set(out.map((l) => `${l.type}:${l.targetId}`));
+  let order = type === 'dialog' ? nextDialogOrder(out) : 0;
+  for (const targetId of targetIds) {
+    if (!Number.isInteger(targetId) || targetId <= 0) continue;
+    const key = `${type}:${targetId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ targetId, type, order: type === 'dialog' ? order++ : 0 });
+  }
+  return out;
+}
+
+/**
+ * 可关联候选：排除自己与「同类型」已关联的句子（不同类型可以对同一句再建关联），
+ * 并支持按英文 / 中文简单关键词过滤。
+ */
+export function linkCandidates(
+  sentences: Sentence[],
+  currentId: number | null | undefined,
+  links: SentenceLink[] | undefined,
+  type: LinkType,
+  keyword = '',
+): Sentence[] {
+  const linked = new Set((links ?? []).filter((l) => l.type === type).map((l) => l.targetId));
+  const kw = keyword.trim().toLowerCase();
+  return sentences.filter((s) => {
+    if (s.id == null) return false;
+    if (s.id === currentId || linked.has(s.id)) return false;
+    if (!kw) return true;
+    return s.en.toLowerCase().includes(kw) || s.zh.toLowerCase().includes(kw);
+  });
+}
+
 export function removeLinkEntry(links: SentenceLink[] | undefined, targetId: number, type: LinkType): SentenceLink[] {
   return (links ?? []).filter((l) => !(l.targetId === targetId && l.type === type));
 }

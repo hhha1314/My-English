@@ -627,6 +627,16 @@ textarea.input {
   color: #15803d;
 }
 
+.type-badge.similar {
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.type-badge.synonym {
+  background: #fce7f3;
+  color: #be185d;
+}
+
 /* 关联候选 */
 .candidate-list {
   display: flex;
